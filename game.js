@@ -1787,7 +1787,7 @@ class ClinicScene extends Phaser.Scene {
       animTimer: 0,
       frame: 0,
       patrolSpeed: 250,
-      evadeSpeed: 500
+      evadeSpeed: 300
     };
 
     this.joyVec = { x: 0, y: 0 };
