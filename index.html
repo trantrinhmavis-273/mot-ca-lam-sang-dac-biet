@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+  />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Ca Lâm Sàng Đặc Biệt" />
+  <title>Một Ca Lâm Sàng Đặc Biệt — Happy Birthday 23!</title>
+
+  <!-- Font chữ pixel/tech hỗ trợ tiếng Việt có dấu rõ nét -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Phaser 3 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <!-- EmailJS Browser SDK (gửi email quà tặng trực tiếp từ web tĩnh Vercel) -->
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+
+  <style>
+    /* Bảng màu Cozy Pixel Art lấy cảm hứng từ Peggy's Post (ấm áp, gỗ sồi, kem giấy, xanh ngọc dịu) */
+    :root {
+      --bg-outer: #2b211a;
+      --paper-bg: #fdf6e7;
+      --paper-dark: #f2e4c9;
+      --wood-border: #6f4e37;
+      --wood-dark: #4a3222;
+      --ink-main: #2d2016;
+      --ink-muted: #6b5645;
+      --teal-accent: #2a9d8f;
+      --teal-soft: #d7f3ef;
+      --amber-accent: #e9a825;
+      --rose-accent: #d94862;
+      --green-accent: #3d9970;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-outer);
+      color: var(--ink-main);
+      font-family: 'Chakra Petch', 'JetBrains Mono', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #3e2f25 0%, #1f1712 100%);
+    }
+
+    #game-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: hidden;
+    }
+
+    #game-container canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+      border-radius: 10px;
+      outline: 4px solid var(--wood-dark);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ---------------- HUD TRÊN CÙNG (PHONG CÁCH GIẤY & GỖ COZY) ---------------- */
+    #hud-bar {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(990px, calc(100vw - 20px));
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(253, 246, 231, 0.95);
+      border: 3px solid var(--wood-border);
+      border-radius: 12px;
+      z-index: 25;
+      pointer-events: none;
+      box-shadow: 0 4px 0 var(--wood-dark), 0 8px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    #hud-bar.active {
+      display: flex;
+    }
+
+    #hud-bar button {
+      pointer-events: auto;
+    }
+
+    .hud-mission {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .phase-badge {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--teal-accent);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      border: 2px solid #1e786d;
+    }
+
+    .room-badge {
+      flex-shrink: 0;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--paper-dark);
+      color: var(--wood-dark);
+      font-weight: 700;
+      font-size: 13px;
+      border: 2px solid #cbb692;
+    }
+
+    .mission-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .inv-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: var(--paper-dark);
+      border: 2px solid #cbb692;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .inv-chip.active {
+      border-color: var(--green-accent);
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .inv-chip.signed {
+      border-color: var(--amber-accent);
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .inv-chip.gloved {
+      border-color: var(--teal-accent);
+      background: var(--teal-soft);
+      color: #115e59;
+    }
+
+    .inv-chip.bare {
+      border-color: var(--rose-accent);
+      background: #ffe4e6;
+      color: #9f1239;
+    }
+
+    .inv-chip.hearts {
+      border-color: #be123c;
+      background: #ffe4e6;
+      color: #9f1239;
+      font-size: 13px;
+    }
+
+    .hud-btn {
+      min-width: 36px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 2px solid var(--wood-border);
+      background: var(--paper-dark);
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    /* ---------------- THANH CHỜ BỆNH NHÂN & MỎI MỒM ---------------- */
+    #status-bars-wrap {
+      position: fixed;
+      top: 62px;
+      right: max(16px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      z-index: 24;
+      pointer-events: none;
+    }
+
+    .mini-gauge-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      background: rgba(253, 246, 231, 0.96);
+      border: 2px solid var(--wood-border);
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-main);
+    }
+
+    .mini-gauge-bar.show {
+      display: flex;
+    }
+
+    #global-fatigue-bar {
+      border-color: var(--rose-accent);
+      color: #9f1239;
+    }
+
+    .gf-track {
+      width: 130px;
+      height: 12px;
+      background: #e2d4bc;
+      border: 1.5px solid var(--wood-dark);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .gf-fill {
+      width: 0%;
+      height: 100%;
+      background: #34d399;
+      transition: width 0.1s linear;
+    }
+
+    /* ---------------- MŨI TÊN CHUYỂN CẢNH GIỮA CÁC KHU ---------------- */
+    .room-arrow-btn {
+      position: fixed;
+      z-index: 22;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: rgba(253, 246, 231, 0.94);
+      border: 3px solid var(--wood-border);
+      border-radius: 14px;
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--wood-dark), 0 8px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .room-arrow-btn.visible {
+      display: inline-flex;
+    }
+
+    .room-arrow-btn:hover {
+      background: #fffbeb;
+    }
+
+    .room-arrow-btn:active {
+      transform: scale(0.95);
+    }
+
+    .room-arrow-btn.pulse-target {
+      border-color: var(--rose-accent);
+      background: #fff1f2;
+      animation: arrowPulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes arrowPulse {
+      0%, 100% { box-shadow: 0 4px 0 var(--wood-dark), 0 0 0 0 rgba(217, 72, 98, 0.45); }
+      50% { box-shadow: 0 4px 0 var(--wood-dark), 0 0 0 8px rgba(217, 72, 98, 0); }
+    }
+
+    #arrow-up {
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    #arrow-down {
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    #arrow-left {
+      left: max(14px, env(safe-area-inset-left));
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    #arrow-right {
+      right: max(14px, env(safe-area-inset-right));
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    .arrow-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    /* ---------------- ĐIỀU KHIỂN IPAD (NÚM JOYSTICK + NÚT TƯƠNG TÁC) ---------------- */
+    #touch-controls {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 23;
+      display: none;
+    }
+
+    #touch-controls.active {
+      display: block;
+    }
+
+    #joystick-zone {
+      position: fixed;
+      left: max(24px, env(safe-area-inset-left));
+      bottom: max(22px, env(safe-area-inset-bottom));
+      width: 146px;
+      height: 146px;
+      border-radius: 50%;
+      background: rgba(253, 246, 231, 0.55);
+      border: 3px solid rgba(111, 78, 55, 0.85);
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.18), 0 6px 18px rgba(0, 0, 0, 0.25);
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #joystick-knob {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #fffdf7, #e7d5b5);
+      border: 3px solid var(--wood-dark);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transform: translate(0px, 0px);
+      pointer-events: none;
+    }
+
+    #btn-interact-touch {
+      position: fixed;
+      right: max(26px, env(safe-area-inset-right));
+      bottom: max(28px, env(safe-area-inset-bottom));
+      min-width: 132px;
+      height: 84px;
+      padding: 0 20px;
+      border-radius: 22px;
+      border: 3px solid var(--wood-dark);
+      background: var(--paper-dark);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      pointer-events: auto;
+      cursor: pointer;
+      box-shadow: 0 5px 0 var(--wood-dark), 0 10px 22px rgba(0, 0, 0, 0.3);
+      transition: all 0.12s ease;
+    }
+
+    #btn-interact-touch.ready {
+      background: linear-gradient(180deg, #34d399, #10b981);
+      color: #fff;
+      border-color: #065f46;
+      box-shadow: 0 5px 0 #065f46, 0 10px 24px rgba(16, 185, 129, 0.45);
+    }
+
+    #btn-interact-touch:active {
+      transform: translateY(3px);
+    }
+
+    /* ---------------- GỢI Ý PHÍM LAPTOP ---------------- */
+    #laptop-hints {
+      position: fixed;
+      left: 16px;
+      bottom: 14px;
+      z-index: 22;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: rgba(253, 246, 231, 0.92);
+      border: 2px solid var(--wood-border);
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-main);
+      pointer-events: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    #laptop-hints.active {
+      display: inline-flex;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--paper-dark);
+      border: 1.5px solid var(--wood-border);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+    }
+
+    /* ---------------- TOAST ---------------- */
+    #toast-box {
+      position: fixed;
+      top: 124px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-8px);
+      background: var(--paper-bg);
+      border: 3px solid var(--amber-accent);
+      color: var(--ink-main);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: min(620px, 90vw);
+      text-align: center;
+      box-shadow: 0 4px 0 #b45309, 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    #toast-box.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---------------- MÀN HÌNH OPENING (CỔNG ĐHYD TPHCM) ---------------- */
+    #opening-ui {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(18px, env(safe-area-inset-top)) 20px max(26px, env(safe-area-inset-bottom));
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    #opening-ui.hidden {
+      display: none;
+    }
+
+    .opening-banner {
+      background: rgba(253, 246, 231, 0.95);
+      border: 4px solid var(--wood-border);
+      border-radius: 18px;
+      padding: 12px 26px 14px;
+      text-align: center;
+      box-shadow: 0 5px 0 var(--wood-dark), 0 12px 28px rgba(0, 0, 0, 0.35);
+      animation: popUp 0.35s ease-out;
+    }
+
+    .opening-badge {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background: #ffe4e6;
+      border: 2px solid var(--rose-accent);
+      color: #9f1239;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .opening-title {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink-main);
+      letter-spacing: 0.4px;
+    }
+
+    .opening-sub {
+      margin: 3px 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0e7490;
+    }
+
+    .opening-start-btn {
+      pointer-events: auto;
+      min-width: 270px;
+      min-height: 62px;
+      padding: 12px 30px;
+      border-radius: 16px;
+      border: 3.5px solid #155e54;
+      background: linear-gradient(180deg, #2ec4b6 0%, #2a9d8f 100%);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #155e54, 0 14px 28px rgba(0, 0, 0, 0.45);
+      animation: startPulse 1.5s infinite ease-in-out;
+      transition: transform 0.1s ease;
+    }
+
+    .opening-start-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #155e54;
+    }
+
+    @keyframes startPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+
+    /* ---------------- MÀN HÌNH CHỌN THIẾT BỊ TRƯỚC KHI VÀO GAME ---------------- */
+    #device-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 70;
+      backdrop-filter: blur(5px);
+    }
+
+    #device-overlay.hidden {
+      display: none;
+    }
+
+    .device-card {
+      width: min(660px, 95vw);
+      background: var(--paper-bg);
+      border: 4px solid var(--wood-border);
+      border-radius: 20px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 8px 0 var(--wood-dark), 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .device-tag {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      border: 2px solid var(--teal-accent);
+      color: #115e59;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .device-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink-main);
+      margin: 0 0 8px;
+    }
+
+    .device-desc {
+      font-size: 16px;
+      color: var(--ink-muted);
+      margin: 0 0 22px;
+      line-height: 1.5;
+    }
+
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .device-btn {
+      padding: 20px 16px;
+      border-radius: 16px;
+      border: 3px solid var(--wood-border);
+      background: var(--paper-dark);
+      color: var(--ink-main);
+      font-family: inherit;
+      cursor: pointer;
+      text-align: center;
+      box-shadow: 0 5px 0 var(--wood-dark);
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .device-btn:hover {
+      background: #fffbeb;
+    }
+
+    .device-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--wood-dark);
+    }
+
+    .device-btn .icon {
+      font-size: 38px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .device-btn .name {
+      font-size: 19px;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .device-btn .sub {
+      font-size: 13px;
+      color: var(--ink-muted);
+      line-height: 1.4;
+      display: block;
+    }
+
+    /* ---------------- HỘP THOẠI & TRẮC NGHIỆM (COZY PARCHMENT) ---------------- */
+    #dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.5);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 20px 20px max(22px, env(safe-area-inset-bottom));
+      z-index: 45;
+    }
+
+    #dialog-overlay.open {
+      display: flex;
+    }
+
+    #dialog-card {
+      width: min(820px, 96vw);
+      background: var(--paper-bg);
+      border: 4px solid var(--wood-border);
+      border-radius: 18px;
+      padding: 20px 24px;
+      box-shadow: 0 6px 0 var(--wood-dark), 0 20px 55px rgba(0, 0, 0, 0.55);
+      animation: popUp 0.18s ease-out;
+    }
+
+    @keyframes popUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .speaker-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      border: 2px solid var(--teal-accent);
+      color: #115e59;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .dialog-subtag {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    .dialog-body {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink-main);
+      font-weight: 600;
+      margin: 6px 0 18px;
+      white-space: pre-line;
+    }
+
+    .dialog-feedback {
+      margin: -6px 0 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #ffe4e6;
+      border: 2px solid var(--rose-accent);
+      color: #9f1239;
+      font-size: 15px;
+      font-weight: 700;
+      display: none;
+    }
+
+    .dialog-feedback.show {
+      display: block;
+    }
+
+    .dialog-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 54px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 2.5px solid var(--wood-border);
+      background: var(--paper-dark);
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 3px 0 var(--wood-dark);
+    }
+
+    .choice-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--wood-dark);
+    }
+
+    .choice-btn.primary {
+      justify-content: center;
+      text-align: center;
+      background: var(--teal-accent);
+      border-color: #155e54;
+      color: #fff;
+      box-shadow: 0 3px 0 #155e54;
+      font-size: 17px;
+    }
+
+    .choice-btn.warm {
+      border-color: #b45309;
+      background: #fef3c7;
+      color: #78350f;
+      box-shadow: 0 3px 0 #92400e;
+    }
+
+    .choice-btn.green {
+      border-color: #166534;
+      background: #dcfce7;
+      color: #14532d;
+      box-shadow: 0 3px 0 #14532d;
+    }
+
+    /* ---------------- ASSIST MINI-GAME OVERLAY ---------------- */
+    #assist-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    #assist-overlay.open {
+      display: flex;
+    }
+
+    .assist-card {
+      width: min(500px, 92vw);
+      background: var(--paper-bg);
+      border: 4px solid var(--wood-border);
+      border-radius: 20px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 6px 0 var(--wood-dark), 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .assist-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink-main);
+      margin: 0 0 8px;
+    }
+
+    .assist-desc {
+      font-size: 16px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .assist-anim-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+      background: var(--paper-dark);
+      border: 2.5px solid #cbb692;
+      border-radius: 14px;
+      font-size: 28px;
+    }
+
+    .assist-anim-stage.pulse {
+      animation: assistPulse 0.16s ease-out;
+    }
+
+    @keyframes assistPulse {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.06); background: #d7f3ef; }
+      100% { transform: scale(1); }
+    }
+
+    .assist-progress-wrap {
+      width: 100%;
+      height: 24px;
+      background: var(--paper-dark);
+      border-radius: 999px;
+      border: 2.5px solid var(--wood-border);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .assist-progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #2a9d8f, #22c55e);
+      transition: width 0.05s linear;
+    }
+
+    .assist-pct-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink-main);
+      margin-bottom: 14px;
+    }
+
+    .assist-tap-btn {
+      width: 100%;
+      min-height: 74px;
+      border-radius: 14px;
+      border: 3px solid #166534;
+      background: #22c55e;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #166534;
+    }
+
+    .assist-tap-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #166534;
+    }
+
+    /* ---------------- THIỆP CHÚC MỪNG SINH NHẬT ---------------- */
+    #birthday-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+      backdrop-filter: blur(4px);
+    }
+
+    #birthday-overlay.open {
+      display: flex;
+    }
+
+    .bday-card {
+      position: relative;
+      width: min(640px, 94vw);
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(170deg, #fffdf7 0%, #fef3c7 100%);
+      border: 4px solid var(--rose-accent);
+      border-radius: 22px;
+      padding: 28px 28px 24px;
+      text-align: center;
+      box-shadow: 0 8px 0 #9f1239, 0 25px 60px rgba(0, 0, 0, 0.65);
+      animation: popUp 0.35s ease-out;
+    }
+
+    .bday-badge {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: #ffe4e6;
+      border: 2px solid var(--rose-accent);
+      color: #9f1239;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .bday-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #9f1239;
+      margin: 0 0 10px;
+    }
+
+    .bday-subtitle {
+      font-size: 17px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      margin: 0 0 18px;
+      line-height: 1.5;
+    }
+
+    .bday-letter {
+      display: none;
+      text-align: left;
+      background: #ffffff;
+      border: 2.5px solid var(--wood-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin: 14px 0 20px;
+      font-size: 17px;
+      line-height: 1.65;
+      color: var(--ink-main);
+      font-weight: 600;
+      white-space: pre-line;
+    }
+
+    .bday-letter.open {
+      display: block;
+    }
+
+    .bday-signature {
+      margin-top: 14px;
+      text-align: right;
+      font-weight: 700;
+      color: #be123c;
+    }
+
+    .bday-open-btn {
+      min-height: 54px;
+      padding: 12px 26px;
+      border-radius: 14px;
+      border: 3px solid #9f1239;
+      background: var(--rose-accent);
+      color: #fff;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #9f1239;
+    }
+
+    .bday-replay-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--wood-border);
+      background: var(--paper-dark);
+      color: var(--ink-main);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bday-gift-next-btn {
+      display: none;
+      min-height: 54px;
+      padding: 12px 26px;
+      border-radius: 14px;
+      border: 3px solid #155e54;
+      background: linear-gradient(180deg, #2ec4b6 0%, #2a9d8f 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #155e54;
+      animation: startPulse 1.5s infinite ease-in-out;
+    }
+
+    .bday-gift-next-btn.show {
+      display: inline-block;
+    }
+
+    /* ---------------- MÀN HÌNH NHẬN QUÀ & GỬI EMAIL VOUCHER ---------------- */
+    #gift-claim-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 62;
+      backdrop-filter: blur(4px);
+    }
+
+    #gift-claim-overlay.open {
+      display: flex;
+    }
+
+    .gift-card {
+      position: relative;
+      width: min(560px, 94vw);
+      background: linear-gradient(170deg, #fffdf7 0%, #fef3c7 100%);
+      border: 4px solid var(--amber-accent);
+      border-radius: 24px;
+      padding: 30px 26px 26px;
+      text-align: center;
+      box-shadow: 0 8px 0 #b45309, 0 25px 60px rgba(0, 0, 0, 0.65);
+      animation: popUp 0.3s ease-out;
+    }
+
+    .gift-box-stage {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 112px;
+      height: 112px;
+      margin: 6px auto 14px;
+      border-radius: 24px;
+      background: #ffe4e6;
+      border: 3px solid var(--rose-accent);
+      font-size: 60px;
+      box-shadow: 0 5px 0 #9f1239;
+      animation: giftBounce 1.2s infinite ease-in-out;
+    }
+
+    @keyframes giftBounce {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      40% { transform: translateY(-8px) rotate(-3deg); }
+      70% { transform: translateY(-4px) rotate(3deg); }
+    }
+
+    .gift-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #9f1239;
+      margin: 0 0 8px;
+    }
+
+    .gift-desc {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      margin: 0 0 20px;
+    }
+
+    .gift-email-pill {
+      display: inline-block;
+      margin: 10px 0 16px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 2.5px solid var(--teal-accent);
+      color: #115e59;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .gift-status-note {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      line-height: 1.45;
+    }
+
+    .gift-sent-box {
+      display: none;
+    }
+
+    .gift-sent-box.show {
+      display: block;
+      animation: popUp 0.25s ease-out;
+    }
+
+    /* ---------------- GAME OVER OVERLAY ---------------- */
+    #gameover-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 23, 18, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 65;
+      backdrop-filter: blur(4px);
+    }
+
+    #gameover-overlay.open {
+      display: flex;
+    }
+
+    .gameover-card {
+      width: min(520px, 94vw);
+      background: var(--paper-bg);
+      border: 4px solid #be123c;
+      border-radius: 22px;
+      padding: 28px 26px;
+      text-align: center;
+      box-shadow: 0 8px 0 #881337, 0 25px 60px rgba(0, 0, 0, 0.7);
+      animation: popUp 0.25s ease-out;
+    }
+
+    .gameover-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #be123c;
+      margin: 8px 0 10px;
+    }
+
+    .gameover-reason {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--ink-main);
+      line-height: 1.5;
+      margin: 0 0 22px;
+    }
+
+    /* ---------------- NHẮC XOAY NGANG IPAD ---------------- */
+    #rotate-hint {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: var(--bg-outer);
+      color: var(--paper-bg);
+      z-index: 100;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 28px;
+      gap: 14px;
+    }
+
+    @media (orientation: portrait) and (max-width: 900px) {
+      #rotate-hint {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <div id="game-container"></div>
+  </div>
+
+  <!-- HUD trên cùng -->
+  <div id="hud-bar">
+    <div class="hud-mission">
+      <span class="phase-badge" id="hud-phase">Giai đoạn 1/4</span>
+      <span class="room-badge" id="hud-room">Khu Lễ tân</span>
+      <span class="mission-text" id="hud-mission">Đang tải phòng khám...</span>
+    </div>
+    <div class="hud-right">
+      <span class="inv-chip hearts" id="chip-hearts">❤️❤️ 2/2</span>
+      <span class="inv-chip bare" id="chip-gloves">🖐️ Tay trần</span>
+      <span class="inv-chip" id="chip-chart">📋 Chưa có bệnh án</span>
+      <span class="inv-chip" id="chip-tools">🦷 Chưa có dụng cụ</span>
+      <span class="inv-chip" id="chip-heart">💖 0</span>
+      <button class="hud-btn" id="btn-mode" title="Đổi kiểu điều khiển">🎮</button>
+      <button class="hud-btn" id="btn-sound" title="Bật/Tắt âm thanh">🔊</button>
+    </div>
+  </div>
+
+  <!-- Thanh đo thời gian chờ của bệnh nhân & thanh mỏi mồm -->
+  <div id="status-bars-wrap">
+    <div class="mini-gauge-bar" id="patient-wait-bar">
+      <span>⏳ Thời gian chờ BN:</span>
+      <div class="gf-track"><div class="gf-fill" id="wait-fill" style="width:0%"></div></div>
+      <span id="wait-pct">0%</span>
+    </div>
+    <div class="mini-gauge-bar" id="global-fatigue-bar">
+      <span>😮 Bệnh nhân mỏi mồm:</span>
+      <div class="gf-track"><div class="gf-fill" id="gf-fill"></div></div>
+      <span id="gf-pct">0%</span>
+    </div>
+  </div>
+
+  <!-- 4 Nút mũi tên chuyển cảnh giữa các phân khu -->
+  <button class="room-arrow-btn" id="arrow-up"><span class="arrow-icon">⬆️</span><span class="arrow-label">Lên trên</span></button>
+  <button class="room-arrow-btn" id="arrow-down"><span class="arrow-icon">⬇️</span><span class="arrow-label">Xuống dưới</span></button>
+  <button class="room-arrow-btn" id="arrow-left"><span class="arrow-icon">⬅️</span><span class="arrow-label">Sang trái</span></button>
+  <button class="room-arrow-btn" id="arrow-right"><span class="arrow-icon">➡️</span><span class="arrow-label">Sang phải</span></button>
+
+  <!-- Bộ điều khiển iPad (Joystick + Nút Tương tác) -->
+  <div id="touch-controls">
+    <div id="joystick-zone">
+      <div id="joystick-knob"></div>
+    </div>
+    <button id="btn-interact-touch">TƯƠNG TÁC</button>
+  </div>
+
+  <!-- Gợi ý phím trên Laptop -->
+  <div id="laptop-hints">
+    <span>Di chuyển: <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span></span>
+    <span>•</span>
+    <span>Tương tác: <span class="kbd">Space</span> / <span class="kbd">E</span> hoặc Click</span>
+  </div>
+
+  <!-- Thông báo nhanh -->
+  <div id="toast-box"></div>
+
+  <!-- Giao diện phủ trên màn hình Opening (Cổng trường ĐHYD TP.HCM) -->
+  <div id="opening-ui">
+    <div class="opening-banner">
+      <div class="opening-badge">🎂 QUÀ TẶNG SINH NHẬT TUỔI 23</div>
+      <h1 class="opening-title">Một Ca Lâm Sàng Đặc Biệt</h1>
+      <p class="opening-sub">Khởi hành tại Cổng Trường Đại Học Y Dược TP.HCM • 217 Hồng Bàng</p>
+    </div>
+    <button class="opening-start-btn" id="btn-opening-start">▶ BẮT ĐẦU CA TRỰC</button>
+  </div>
+
+  <!-- Màn hình chọn thiết bị trước khi vào game -->
+  <div id="device-overlay" class="hidden">
+    <div class="device-card">
+      <div class="device-tag">🎂 QUÀ SINH NHẬT 23 TUỔI</div>
+      <h1 class="device-title">Một Ca Lâm Sàng Đặc Biệt</h1>
+      <p class="device-desc">
+        Trước khi bước vào ca trực phòng khám Răng Hàm Mặt hôm nay, hãy chọn thiết bị bạn đang sử dụng để game hiển thị bộ điều khiển phù hợp nhất nhé!
+      </p>
+      <div class="device-grid">
+        <button class="device-btn" id="choose-laptop">
+          <span class="icon">💻</span>
+          <span class="name">Laptop / Máy tính</span>
+          <span class="sub">Di chuyển bằng phím <b>W A S D</b><br/>Nhấn <b>Space / E</b> để tương tác</span>
+        </button>
+        <button class="device-btn" id="choose-ipad">
+          <span class="icon">📱</span>
+          <span class="name">iPad / Máy tính bảng</span>
+          <span class="sub">Di chuyển bằng <b>Núm xoay ảo</b><br/>Nút <b>Tương tác lớn</b> bên phải</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hộp thoại & Trắc nghiệm -->
+  <div id="dialog-overlay">
+    <div id="dialog-card">
+      <div class="dialog-header">
+        <span class="speaker-pill" id="dialog-speaker">Nhân vật</span>
+        <span class="dialog-subtag" id="dialog-tag">Phòng khám RHM</span>
+      </div>
+      <div class="dialog-body" id="dialog-text"></div>
+      <div class="dialog-feedback" id="dialog-feedback"></div>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </div>
+  </div>
+
+  <!-- Mini-game hỗ trợ đồng môn (thanh có xu hướng tụt, tap liên tục để đầy!) -->
+  <div id="assist-overlay">
+    <div class="assist-card">
+      <h3 class="assist-title">Hỗ trợ giữ ống hút cho bạn học!</h3>
+      <p class="assist-desc">
+        Lực hút đang tụt liên tục! Hãy <b>chạm liên tục</b> (hoặc nhấn nhanh <b>Space</b>) để đẩy thanh lực hút lên <b>100%</b>!
+      </p>
+      <div class="assist-anim-stage" id="assist-anim-stage">
+        <span id="assist-icon-left">🦷</span>
+        <span id="assist-icon-mid">💨</span>
+        <span id="assist-icon-right">🩺</span>
+      </div>
+      <div class="assist-progress-wrap">
+        <div class="assist-progress-fill" id="assist-progress"></div>
+      </div>
+      <div class="assist-pct-label" id="assist-pct-label">Độ ổn định ống hút: 25%</div>
+      <button class="assist-tap-btn" id="assist-tap-btn">CHẠM LIÊN TỤC ĐỂ GIỮ ỐNG HÚT! 💨</button>
+    </div>
+  </div>
+
+  <!-- Thiệp chúc mừng sinh nhật -->
+  <div id="birthday-overlay">
+    <div class="bday-card">
+      <button class="bday-replay-btn" id="btn-replay">↻ Chơi lại</button>
+      <div class="bday-badge">🎂 HAPPY 23RD BIRTHDAY 🎂</div>
+      <h2 class="bday-title" id="bday-title">Chúc Mừng Sinh Nhật Tuổi 23!</h2>
+      <p class="bday-subtitle" id="bday-intro">
+        Một món quà nhỏ lưu giữ kỷ niệm từ buổi khám răng ngày ấy...
+      </p>
+      <div class="bday-letter" id="bday-letter">
+        <span id="bday-message-body"></span>
+        <div class="bday-signature" id="bday-signature"></div>
+      </div>
+      <div>
+        <button class="bday-open-btn" id="btn-open-card">💌 Mở Thiệp Chúc Mừng</button>
+        <button class="bday-gift-next-btn" id="btn-go-gift">🎁 Đi tới Nhận Quà Sinh Nhật →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn hình Nhận Quà (sau khi đọc xong thư) -->
+  <div id="gift-claim-overlay">
+    <div class="gift-card">
+      <button class="bday-replay-btn" id="btn-gift-replay">↻ Chơi lại</button>
+      <div class="bday-badge">🎁 QUÀ TẶNG SINH NHẬT 23 TUỔI</div>
+
+      <!-- Trạng thái chưa mở quà -->
+      <div id="gift-unopened-box">
+        <div class="gift-box-stage">🎁</div>
+        <h2 class="gift-title">Món Quà Bí Mật Đã Sẵn Sàng!</h2>
+        <p class="gift-desc">
+          Em đã đọc xong lá thư chúc mừng rồi. Hãy bấm vào nút bên dưới để mở hộp quà đặc biệt dành riêng cho tuổi 23 nhé!
+        </p>
+        <button class="bday-open-btn" id="btn-claim-gift">🎉 MỞ QUÀ NGAY!</button>
+      </div>
+
+      <!-- Trạng thái sau khi bấm mở quà -> gửi về mail cá nhân -->
+      <div id="gift-sent-box" class="gift-sent-box">
+        <div class="gift-box-stage" style="background:#dcfce7; border-color:#166534; box-shadow:0 5px 0 #166534;">💌</div>
+        <h2 class="gift-title" style="color:#166534;">Quà Đã Được Gửi Đi!</h2>
+        <p class="gift-desc" style="margin-bottom:6px;">
+          Món quà sinh nhật kèm voucher bí mật đã được gửi về địa chỉ email cá nhân của bạn:
+        </p>
+        <div class="gift-email-pill" id="gift-target-email">ngoctran.241203@gmail.com</div>
+        <p class="gift-desc" style="margin-bottom:14px;">
+          Hãy mở hộp thư (nhớ kiểm tra cả mục <b>Quảng cáo / Spam</b> nếu chưa thấy nhé) để nhận quà! 🎂💖
+        </p>
+        <p class="gift-status-note" id="gift-send-status"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn hình Thua Cuộc (Hết 2 tim) -->
+  <div id="gameover-overlay">
+    <div class="gameover-card">
+      <div style="font-size: 46px;">💔</div>
+      <h2 class="gameover-title">Hết Tim Rồi!</h2>
+      <p class="gameover-reason" id="gameover-reason">
+        Ca lâm sàng chưa thể hoàn tất vì mất hết tim. Hãy thử lại nhé!
+      </p>
+      <button class="bday-open-btn" id="btn-gameover-retry">↻ Chơi Lại Ca Lâm Sàng</button>
+    </div>
+  </div>
+
+  <!-- Nhắc xoay ngang -->
+  <div id="rotate-hint">
+    <div style="font-size: 48px;">📱↻</div>
+    <h2>Vui lòng xoay ngang màn hình</h2>
+    <p>Trò chơi được thiết kế tối ưu cho màn hình ngang (Landscape) trên iPad.</p>
+  </div>
+
+  <script src="game.js?v=20261227b"></script>
+</body>
+</html>
