@@ -2369,7 +2369,7 @@ class ClinicScene extends Phaser.Scene {
       UI.touchControls.classList.add('active');
       UI.laptopHints.classList.remove('active');
       UI.btnMode.textContent = '📱';
-      showToast('Chế độ iPad: Dùng núm xoay trái để đi & nút bên phải để tương tác!', 3200);
+      showToast('Chế độ Cảm ứng: Dùng núm xoay trái để đi & nút bên phải để tương tác!', 3200);
     } else {
       UI.touchControls.classList.remove('active');
       UI.laptopHints.classList.add('active');
@@ -2456,10 +2456,10 @@ class ClinicScene extends Phaser.Scene {
     const zone = UI.joystickZone;
     const knob = UI.joystickKnob;
     let activeTouchId = null;
-    const maxRadius = 46;
 
     const updateStick = (clientX, clientY) => {
       const rect = zone.getBoundingClientRect();
+      const maxRadius = Math.max(24, (rect.width - (knob.offsetWidth || 48)) / 2);
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
       let dx = clientX - cx;
@@ -3735,3 +3735,12 @@ if (typeof ResizeObserver !== 'undefined' && gameContainerEl) {
   }).observe(gameContainerEl);
 }
 window.addEventListener('resize', () => game.scale.refresh());
+
+const dismissRotateBtn = document.getElementById('btn-dismiss-rotate');
+const rotateHintEl = document.getElementById('rotate-hint');
+if (dismissRotateBtn && rotateHintEl) {
+  dismissRotateBtn.onclick = () => {
+    rotateHintEl.classList.add('dismissed');
+    game.scale.refresh();
+  };
+}
